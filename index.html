@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BABA BREW COFFEE - BON COPY</title>
+<style>
+*{box-sizing:border-box}
+body{
+font-family:Arial,sans-serif;
+background:linear-gradient(135deg,#f6f7fb,#e8edf5);
+padding:15px;
+margin:0;
+}
+.container{
+max-width:900px;
+margin:auto;
+background:#fff;
+padding:20px;
+border-radius:15px;
+box-shadow:0 4px 15px rgba(0,0,0,.1);
+}
+h1{text-align:center}
+.card{
+background:#fff;
+padding:15px;
+margin:10px 0;
+border-radius:12px;
+box-shadow:0 2px 10px rgba(0,0,0,.08);
+}
+input,select{
+width:100%;
+padding:10px;
+margin:5px 0;
+border:1px solid #ddd;
+border-radius:8px;
+}
+button{
+padding:10px 15px;
+margin:5px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-weight:bold;
+}
+.primary{background:#0d6efd;color:white}
+.danger{background:#dc3545;color:white}
+.secondary{background:#6c757d;color:white}
+.success{background:#198754;color:white}
+.item{display:flex;gap:10px;margin-bottom:8px}
+.item input{flex:1}
+pre{
+white-space:pre-wrap;
+background:#111827;
+color:#fff;
+padding:15px;
+border-radius:10px;
+min-height:200px;
+overflow:auto;
+}
+@media(max-width:600px){
+.item{flex-direction:column}
+button{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>BABA BREW COFFEE</h1>
+
+<div class="card">
+<label>Tanggal</label>
+<input type="date" id="tanggal">
+
+<label>Kasir</label>
+<input type="text" id="kasir" value="LUTFI RAMADHAN">
+
+<label>Shift</label>
+<select id="shift">
+<option value="-">-</option>
+<option value="Pagi">Pagi</option>
+<option value="Malam">Malam</option>
+</select>
+
+<label>Bon Input</label>
+<input type="number" id="bi">
+
+<label>Bon Coret</label>
+<input type="number" id="bc">
+
+<label>Uang Laci</label>
+<input type="number" id="ul">
+</div>
+
+<div class="card">
+<h3>QRIS</h3>
+<div id="qris"></div>
+<button class="success" onclick="tambahQris()">+ Tambah QRIS</button>
+</div>
+
+<div class="card">
+<h3>Pengeluaran</h3>
+<div id="pengeluaran"></div>
+<button class="success" onclick="tambahPengeluaran()">+ Tambah Pengeluaran</button>
+</div>
+
+<button class="primary" onclick="buatBon()">Buat Bon</button>
+
+<div class="card">
+<h3>Preview Bon</h3>
+<pre id="hasil"></pre>
+<button class="success" onclick="salinBon()">📋 Salin Bon</button>
+<button class="secondary" onclick="hapusPreview()">🗑 Hapus Preview</button>
+</div>
+
+<div class="card">
+<button class="secondary" onclick="resetForm()">🔄 Reset Form</button>
+<button class="primary" onclick="toggleRiwayat()">📚 Riwayat Bon</button>
+<button class="danger" onclick="hapusSemuaRiwayat()">🗑 Hapus Semua Riwayat</button>
+
+<div id="riwayatBox" style="display:none;margin-top:10px;">
+<h3>Riwayat Bon</h3>
+<div id="riwayatList"></div>
+</div>
+</div>
+</div>
+
+<script>
+document.getElementById("tanggal").value=new Date().toISOString().split("T")[0];
+
+function rupiah(n){
+return "Rp"+Number(n).toLocaleString("id-ID")+".000";
+}
+
+function tambahQris(){
+const div=document.createElement("div");
+div.className="item";
+div.innerHTML=`<input type="number" class="qris" placeholder="Nominal QRIS">`;
+document.getElementById("qris").appendChild(div);
+}
+
+function tambahPengeluaran(){
+const div=document.createElement("div");
+div.className="item";
+div.innerHTML=`
+<input type="text" placeholder="Nama Pengeluaran">
+<input type="number" placeholder="Nominal">
+`;
+document.getElementById("pengeluaran").appendChild(div);
+}
+
+function buatBon(){
+const bi=Number(document.getElementById("bi").value)||0;
+const bc=Number(document.getElementById("bc").value)||0;
+const ul=Number(document.getElementById("ul").value)||0;
+
+let totalQris=0;
+let daftarQris="";
+
+document.querySelectorAll(".qris").forEach(i=>{
+const v=Number(i.value)||0;
+if(v>0){
+totalQris+=v;
+daftarQris+=rupiah(v)+"\n";
+}
+});
+
+let totalPengeluaran=0;
+let daftarPengeluaran="";
+
+document.querySelectorAll("#pengeluaran .item").forEach(r=>{
+const nama=r.children[0].value||"-";
+const nominal=Number(r.children[1].value)||0;
+
+if(nominal>0){
+totalPengeluaran+=nominal;
+daftarPengeluaran+=`• ${nama.toUpperCase()} : ${rupiah(nominal)}\n`;
+}
+});
+
+const total=ul+totalPengeluaran+totalQris;
+
+const bon=`BON PENJUALAN — BABA BREW COFFEE
+Tanggal: ${document.getElementById("tanggal").value}
+Kasir: ${document.getElementById("kasir").value}
+Shift: ${document.getElementById("shift").value}
+
+━━━━━━━━━━━━━━━━━━━
+HASIL PENJUALAN
+
+• Bon Input   : ${rupiah(bi)}
+• Bon Coret   : ${rupiah(bc)}
+• Uang Laci   : ${rupiah(ul)}
+
+━━━━━━━━━━━━━━━━━━━
+PENGELUARAN
+
+${daftarPengeluaran}
+Total Pengeluaran : ${rupiah(totalPengeluaran)}
+
+━━━━━━━━━━━━━━━━━━━
+PEMBAYARAN QRIS
+
+${daftarQris}
+Total QRIS : ${rupiah(totalQris)}
+
+━━━━━━━━━━━━━━━━━━━
+RINGKASAN
+
+• Total (Laci + Pengeluaran + QRIS)
+  : ${rupiah(total)}
+
+━━━━━━━━━━━━━━━━━━━
+BABABREW.COFFEE`;
+
+document.getElementById("hasil").textContent=bon;
+simpanRiwayat(bon);
+}
+
+function salinBon(){
+navigator.clipboard.writeText(document.getElementById("hasil").textContent);
+alert("Bon berhasil disalin");
+}
+
+function simpanRiwayat(bon){
+let riwayat=JSON.parse(localStorage.getItem("riwayatBon"))||[];
+riwayat.unshift({
+waktu:new Date().toLocaleString("id-ID"),
+isi:bon
+});
+if(riwayat.length>100)riwayat.pop();
+localStorage.setItem("riwayatBon",JSON.stringify(riwayat));
+tampilkanRiwayat();
+}
+
+function tampilkanRiwayat(){
+const riwayat=JSON.parse(localStorage.getItem("riwayatBon"))||[];
+let html="";
+
+if(riwayat.length===0){
+html="<p>Belum ada riwayat.</p>";
+}
+
+riwayat.forEach((item,index)=>{
+html+=`
+<div style="border:1px solid #ddd;padding:10px;margin-bottom:8px;border-radius:8px">
+<b>${item.waktu}</b><br><br>
+<button class="primary" onclick="lihatRiwayat(${index})">👁 Lihat</button>
+<button class="danger" onclick="hapusRiwayat(${index})">🗑 Hapus</button>
+</div>`;
+});
+
+document.getElementById("riwayatList").innerHTML=html;
+}
+
+function lihatRiwayat(index){
+const riwayat=JSON.parse(localStorage.getItem("riwayatBon"))||[];
+document.getElementById("hasil").textContent=riwayat[index].isi;
+}
+
+function hapusRiwayat(index){
+if(!confirm("Hapus riwayat ini?")) return;
+let riwayat=JSON.parse(localStorage.getItem("riwayatBon"))||[];
+riwayat.splice(index,1);
+localStorage.setItem("riwayatBon",JSON.stringify(riwayat));
+tampilkanRiwayat();
+}
+
+function hapusSemuaRiwayat(){
+if(!confirm("Yakin hapus semua riwayat?")) return;
+localStorage.removeItem("riwayatBon");
+tampilkanRiwayat();
+}
+
+function toggleRiwayat(){
+const box=document.getElementById("riwayatBox");
+box.style.display=box.style.display==="none"?"block":"none";
+}
+
+function resetForm(){
+document.getElementById("bi").value="";
+document.getElementById("bc").value="";
+document.getElementById("ul").value="";
+document.getElementById("hasil").textContent="";
+document.getElementById("qris").innerHTML="";
+document.getElementById("pengeluaran").innerHTML="";
+tambahQris();
+tambahPengeluaran();
+}
+
+function hapusPreview(){
+document.getElementById("hasil").textContent="";
+}
+
+tambahQris();
+tambahPengeluaran();
+window.onload=tampilkanRiwayat;
+</script>
+
+</body>
+</html>
